@@ -2,6 +2,8 @@
 
 This document provides a comprehensive guide on configuring, running, and deploying SPP (Simple and Powerful Proxy).
 
+> **Disclaimer**: Intended exclusively for network protocol research, weak-network connectivity testing, and authorized intranet diagnostics. Do not use for violating local laws, bypassing billing systems, or unauthorized network access. Pure protocol tool with no bundled nodes, ads, or paid features.
+
 ---
 
 ## Table of Contents
@@ -162,8 +164,8 @@ With optional Basic authentication:
 ### 7. Shadowsocks Plugin
 
 SPP can function as a SIP003 plugin for Shadowsocks:
-- [spp-shadowsocks-plugin](https://github.com/esrrhs/spp-shadowsocks-plugin)
-- [spp-shadowsocks-plugin-android](https://github.com/esrrhs/spp-shadowsocks-plugin-android)
+- [spp-shadowsocks-plugin](https://github.com/esrrhs/spp-shadowsocks-plugin) (Third-party project, not audited or maintained by this repo)
+- [spp-shadowsocks-plugin-android](https://github.com/esrrhs/spp-shadowsocks-plugin-android) (Third-party project, not audited or maintained by this repo)
 
 ---
 

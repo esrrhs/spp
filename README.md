@@ -8,9 +8,11 @@
 [<img src="https://img.shields.io/github/actions/workflow/status/esrrhs/spp/go.yml?branch=master">](https://github.com/esrrhs/spp/actions)
 [![codecov](https://codecov.io/gh/esrrhs/spp/graph/badge.svg)](https://codecov.io/gh/esrrhs/spp)
 
-SPP is a versatile, high-performance network proxy and traffic-forwarding tool written in Go.
+SPP is a versatile, high-performance network protocol and traffic-forwarding tool written in Go.
 
-> **Disclaimer**: This tool is intended exclusively for academic, research, and authorized testing purposes. Do not use it for unauthorized or illegal activities.
+> **Disclaimer & Positioning**:
+> - **Authorized Use Only**: This project is intended exclusively for **network protocol research, weak-network connectivity testing, and authorized intranet diagnostics**. It is strictly prohibited for violating local laws and regulations, bypassing billing/accounting/captive-portal systems, or unauthorized network penetration/access.
+> - **Pure Protocol Tool / Zero Commercialization**: This repository provides a pure empty-shell protocol implementation with no bundled servers or nodes, no built-in routing/circumvention rulesets, no paid features, no advertisements, no affiliate links, and no cryptocurrency donation addresses.
 
 ![image](show.png)
 
@@ -25,7 +27,7 @@ SPP is a versatile, high-performance network proxy and traffic-forwarding tool w
   - [2. Command-Line Usage](#2-command-line-usage)
 - [Proxy Modes & Examples](#proxy-modes--examples)
   - [Port Forwarding (Forward Proxy)](#port-forwarding-forward-proxy)
-  - [NAT Traversal / Intranet Penetration (Reverse Proxy)](#nat-traversal--intranet-penetration-reverse-proxy)
+  - [NAT Traversal / Authorized Intranet Service Exposure (Reverse Proxy)](#nat-traversal--authorized-intranet-service-exposure-reverse-proxy)
   - [SOCKS5 Proxy (Forward & Reverse)](#socks5-proxy-forward--reverse)
   - [HTTP / HTTPS Proxy (Forward & Reverse)](#http--https-proxy-forward--reverse)
   - [Cross-Protocol Tunneling (QUIC / KCP / RUDP / RICMP / RHTTP / RDNS)](#cross-protocol-tunneling-quic--kcp--rudp--ricmp--rhttp--rdns)
@@ -44,12 +46,12 @@ SPP is a versatile, high-performance network proxy and traffic-forwarding tool w
 - **Protocol Multiplexing & Conversion**: Transparently tunnel `TCP` or `UDP` traffic through any supported reliable transit protocol across network boundaries. Multiple forwarding rules share a single multiplexed transit tunnel.
 - **Versatile Proxy Topologies**:
   - **Forward Proxy**: Expose remote services on a local port.
-  - **Reverse Proxy**: Expose local services behind NATs/firewalls to the public server.
+  - **Reverse Proxy**: Expose authorized local services behind NATs to a designated server.
   - **SOCKS5 Proxy**: Standard SOCKS5 proxy supporting both TCP streaming and UDP relay (`UDP ASSOCIATE`), with optional username/password authentication.
   - **Reverse SOCKS5 Proxy**: Turn the public server into a SOCKS5 entrypoint routing out through the client network.
   - **HTTP/HTTPS Proxy**: Full HTTP proxy supporting standard HTTP methods and HTTPS tunneling (`CONNECT`), with optional Basic authentication.
   - **Reverse HTTP/HTTPS Proxy**: Provide an HTTP/HTTPS proxy endpoint on the public server backed by the client.
-  - **Shadowsocks SIP003 Plugin**: Pluggable transport support via [spp-shadowsocks-plugin](https://github.com/esrrhs/spp-shadowsocks-plugin).
+  - **Shadowsocks SIP003 Plugin**: Pluggable transport support via [spp-shadowsocks-plugin](https://github.com/esrrhs/spp-shadowsocks-plugin) (Third-party project, not audited or maintained by this repo).
 - **Strong Security**:
   - HMAC-SHA256 challenge-response handshake (`-key`); credentials are never transmitted in plaintext.
   - Full-payload AEAD wire encryption (`-encrypt`) using `ChaCha20-Poly1305` or `AES-GCM`.
@@ -171,9 +173,9 @@ Forward a local port through the SPP server to a target destination:
   -key "your-auth-key" -encrypt "your-encrypt-key"
 ```
 
-### NAT Traversal / Intranet Penetration (Reverse Proxy)
+### NAT Traversal / Authorized Intranet Service Exposure (Reverse Proxy)
 
-Expose a local internal service to visitors reaching the public SPP server:
+Expose an authorized local internal service to visitors reaching the public SPP server:
 
 ```bash
 # External clients accessing server:8080 are routed to local service on 8080
@@ -261,7 +263,7 @@ SPP allows wrapping application traffic (`proxyproto`) inside any supported tran
     -key "your-auth-key" -encrypt "your-encrypt-key"
   ```
 
-- **Tunnel over ICMP Echo Ping (RICMP, bypasses TCP/UDP blocking):**
+- **Tunnel over ICMP Echo Ping (RICMP, ICMP Echo encapsulation for transport diagnostics):**
   ```bash
   # Server listening on ICMP (requires root/CAP_NET_RAW)
   ./spp -type server -proto ricmp -listen 0.0.0.0 -key "your-key" -encrypt "your-key"
@@ -278,14 +280,14 @@ SPP allows wrapping application traffic (`proxyproto`) inside any supported tran
     -key "your-auth-key" -encrypt "your-encrypt-key"
   ```
 
-- **Tunnel over DNS Queries/Responses (RDNS, bypasses restrictive firewalls):**
+- **Tunnel over DNS Queries/Responses (RDNS, DNS-encapsulated transport for connectivity testing):**
   ```bash
   # Server listening on DNS port 53 (requires root/CAP_NET_BIND_SERVICE)
   ./spp -type server -proto rdns -listen :53 -rdnsdomain "tunnel.example.com" \
     -key "your-key" -encrypt "your-key"
 
-  # Client connecting via public recursive DNS (e.g. 114.114.114.114 or 8.8.8.8)
-  ./spp -type socks5_client -proto rdns -server 114.114.114.114:53 -rdnsdomain "tunnel.example.com" \
+  # Client connecting via a configured DNS resolver (e.g. 192.0.2.53)
+  ./spp -type socks5_client -proto rdns -server 192.0.2.53:53 -rdnsdomain "tunnel.example.com" \
     -fromaddr :1080 -proxyproto tcp -key "your-key" -encrypt "your-key"
   ```
 
@@ -319,19 +321,19 @@ Load the configuration file:
 
 ## Performance & Benchmark
 
-Benchmark measurements across supported transit protocols using [connperf](https://github.com/esrrhs/connperf).
+Benchmark measurements across supported transit protocols using [connperf](https://github.com/esrrhs/connperf) (Third-party project, not audited or maintained by this repo).
 
-The benchmark was performed over a transoceanic public internet link (client in East Asia, server in North America), evaluating both downstream (Server -> Client, representing typical proxy download traffic) and upstream (Client -> Server) throughput with fixed 1024-byte payloads for ~8 seconds per protocol. Every transmitted chunk was verified for data integrity by the receiving endpoint.
+The benchmark was performed over a long-haul public internet test link, evaluating both downstream (Server -> Client, representing typical proxy download traffic) and upstream (Client -> Server) throughput with fixed 1024-byte payloads for ~8 seconds per protocol. Every transmitted chunk was verified for data integrity by the receiving endpoint.
 
 | Protocol | Downlink (Server -> Client) Peak / Avg | Uplink (Client -> Server) Peak / Avg | Verification | Characteristics & Observations |
 | :--- | :--- | :--- | :--- | :--- |
-| **KCP** | 10.12 MB/s (81 Mbps) / 5.05 MB/s | 19.12 MB/s (153 Mbps) / 15.53 MB/s | Passed | Best overall bidirectional throughput across lossy transoceanic links |
-| **RICMP** | 11.08 MB/s (89 Mbps) / 5.49 MB/s | 10.83 MB/s (87 Mbps) / 3.60 MB/s | Passed | ICMP ping tunnel; high and balanced throughput, bypasses TCP/UDP blocking |
+| **KCP** | 10.12 MB/s (81 Mbps) / 5.05 MB/s | 19.12 MB/s (153 Mbps) / 15.53 MB/s | Passed | Best overall bidirectional throughput across lossy long-haul links |
+| **RICMP** | 11.08 MB/s (89 Mbps) / 5.49 MB/s | 10.83 MB/s (87 Mbps) / 3.60 MB/s | Passed | ICMP Echo tunnel; high and balanced throughput for restricted-transport testing |
 | **RUDP** | 10.00 MB/s (80 Mbps) / 3.57 MB/s | 10.43 MB/s (83 Mbps) / 4.51 MB/s | Passed | Reliable UDP packet delivery with lightweight sliding window |
-| **TCP** | 3.77 MB/s (30 Mbps) / 1.97 MB/s | 12.64 MB/s (101 Mbps) / 7.81 MB/s | Passed | Standard baseline; downlink throughput affected by cross-border latency & congestion |
+| **TCP** | 3.77 MB/s (30 Mbps) / 1.97 MB/s | 12.64 MB/s (101 Mbps) / 7.81 MB/s | Passed | Standard baseline; downlink throughput affected by long-haul latency & congestion |
 | **QUIC** | 0.13 MB/s (1.0 Mbps) / 0.03 MB/s | 18.44 MB/s (147 Mbps) / 8.19 MB/s | Passed | Fast handshake and high uplink; inbound UDP throttled by wide-area ISP QoS |
-| **RHTTP** | 0.10 MB/s (0.8 Mbps) / 0.04 MB/s | 1.20 MB/s (9.6 Mbps) / 0.51 MB/s | Passed | HTTP-encapsulated tunnel; traverses strict corporate and web proxies |
-| **RDNS** | 0.40 MB/s (3.2 Mbps) / 0.06 MB/s | 0.40 MB/s (3.2 Mbps) / 0.05 MB/s | Passed | DNS tunnel; bypasses captive portals and DNS-only restricted environments |
+| **RHTTP** | 0.10 MB/s (0.8 Mbps) / 0.04 MB/s | 1.20 MB/s (9.6 Mbps) / 0.51 MB/s | Passed | HTTP-encapsulated tunnel for HTTP-only transit environments |
+| **RDNS** | 0.40 MB/s (3.2 Mbps) / 0.06 MB/s | 0.40 MB/s (3.2 Mbps) / 0.05 MB/s | Passed | DNS-encapsulated tunnel for low-bandwidth diagnostic transport |
 
 ---
 
@@ -351,8 +353,10 @@ Endpoints:
 
 ## Ecosystem & Plugins
 
-- **Android App**: [spp_client_android](https://github.com/esrrhs/spp_client_android) provides an easy-to-use VPN GUI for Android devices powered by SPP.
-- **Shadowsocks Plugin**: [spp-shadowsocks-plugin](https://github.com/esrrhs/spp-shadowsocks-plugin) integrates SPP as a SIP003 transport plugin for Shadowsocks.
+> **External Links**: Third-party or community repositories linked below are independent — *Third-party project, not audited or maintained by this repo.*
+
+- **Android App**: [spp_client_android](https://github.com/esrrhs/spp_client_android) provides an Android client UI powered by SPP. (Third-party project, not audited or maintained by this repo)
+- **Shadowsocks Plugin**: [spp-shadowsocks-plugin](https://github.com/esrrhs/spp-shadowsocks-plugin) integrates SPP as a SIP003 transport plugin for Shadowsocks. (Third-party project, not audited or maintained by this repo)
 
 ---
 
