@@ -285,6 +285,13 @@ func (i *Inputer) processHttpConn(proxyConn *ProxyConn) {
 
 	if method == "CONNECT" {
 		targetAddr := parseHost(rawURI, "443")
+		if targetAddr == "" {
+			loggo.Info("processHttpConn CONNECT bad target %s: %s", proxyConn.conn.Info(), reqLineTrimmed)
+			const http400 = "HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+			_, _ = proxyConn.conn.Write([]byte(http400))
+			proxyConn.closeConn()
+			return
+		}
 		const resp200 = "HTTP/1.1 200 Connection Established\r\n\r\n"
 		if _, err := proxyConn.conn.Write([]byte(resp200)); err != nil {
 			loggo.Error("processHttpConn write 200 fail %s %v", proxyConn.conn.Info(), err)
@@ -326,6 +333,11 @@ func (i *Inputer) processHttpConn(proxyConn *ProxyConn) {
 	if targetAddr == "" {
 		if hostHeader != "" {
 			targetAddr = parseHost(hostHeader, "80")
+			if targetAddr == "" {
+				loggo.Info("processHttpConn bad host %s: %s", proxyConn.conn.Info(), hostHeader)
+				proxyConn.closeConn()
+				return
+			}
 		} else {
 			loggo.Info("processHttpConn missing host %s: %s", proxyConn.conn.Info(), reqLineTrimmed)
 			proxyConn.closeConn()
