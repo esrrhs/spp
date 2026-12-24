@@ -157,12 +157,36 @@ jobs:
             arch: amd64
           - os: linux
             arch: arm64
+          - os: windows
+            arch: amd64
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: 'go.mod'
+
+      - name: Build binary for ${{ matrix.os }}/${{ matrix.arch }}
+        env:
+          CGO_ENABLED: 0
+          GOOS: ${{ matrix.os }}
+          GOARCH: ${{ matrix.arch }}
+        run: |
+          go build -v -ldflags="-s -w" -o spp-${{ matrix.os }}-${{ matrix.arch }} .
+
+  build-macos:
+    name: Cross Build Check (macOS)
+    runs-on: ubuntu-latest
+    strategy:
+      max-parallel: 1
+      matrix:
+        include:
           - os: darwin
             arch: amd64
           - os: darwin
             arch: arm64
-          - os: windows
-            arch: amd64
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4

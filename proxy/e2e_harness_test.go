@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/binary"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -13,6 +14,7 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -31,6 +33,13 @@ type e2eHarness struct {
 	server      *Server
 	client      *Client
 	mode        string
+}
+
+func isAddrInUse(err error) bool {
+	if err == nil {
+		return false
+	}
+	return errors.Is(err, syscall.EADDRINUSE) || strings.Contains(err.Error(), "address already in use")
 }
 
 func freeListenAddr(t *testing.T, proto string) string {
@@ -238,22 +247,29 @@ func startProxyMode(t *testing.T, proto string, cfg *Config, mode string, extraS
 	h.echoAddr, h.stopEcho = startTCPEchoServer(t)
 
 	protos := []string{proto}
-	addrs := []string{freeListenAddr(t, proto)}
 	if len(extraServerProto) > 0 {
 		protos = append(protos, extraServerProto...)
+	}
+
+	const maxBindAttempts = 5
+	var addrs []string
+	var err error
+	for attempt := 0; attempt < maxBindAttempts; attempt++ {
+		addrs = []string{freeListenAddr(t, proto)}
 		for _, p := range extraServerProto {
 			addrs = append(addrs, freeListenAddr(t, p))
 		}
+		h.server, err = NewServer(h.cfg, protos, addrs)
+		if err == nil || !isAddrInUse(err) {
+			break
+		}
 	}
-	h.serverAddrs = addrs
-	h.clientAddr = fmt.Sprintf("127.0.0.1:%d", getFreePort(t))
-
-	var err error
-	h.server, err = NewServer(h.cfg, protos, addrs)
 	if err != nil {
 		h.stopEcho()
 		t.Fatalf("NewServer(%v): %v", protos, err)
 	}
+	h.serverAddrs = addrs
+	h.clientAddr = fmt.Sprintf("127.0.0.1:%d", getFreePort(t))
 
 	var clientProtos, fromAddrs, toAddrs []string
 	switch mode {

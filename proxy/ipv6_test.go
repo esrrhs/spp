@@ -101,22 +101,12 @@ func skipIfNoIPv6(t *testing.T) {
 
 func getFreeV6Port(t *testing.T) int {
 	t.Helper()
-	l, err := net.Listen("tcp", "[::1]:0")
-	if err != nil {
-		t.Skipf("IPv6 loopback unavailable: %v", err)
-	}
-	defer l.Close()
-	return l.Addr().(*net.TCPAddr).Port
+	return allocUniqueTCPPort(t, "[::1]:0", true)
 }
 
 func getFreeV6UDPPort(t *testing.T) int {
 	t.Helper()
-	l, err := net.ListenPacket("udp", "[::1]:0")
-	if err != nil {
-		t.Skipf("IPv6 loopback unavailable: %v", err)
-	}
-	defer l.Close()
-	return l.LocalAddr().(*net.UDPAddr).Port
+	return allocUniqueUDPPort(t, "[::1]:0", true)
 }
 
 func startTCP6EchoServer(t *testing.T) (string, func()) {
