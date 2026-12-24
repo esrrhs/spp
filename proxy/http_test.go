@@ -420,3 +420,41 @@ func TestE2E_HTTPProxy_RequestFormVariants(t *testing.T) {
 		t.Fatalf("conn should close promptly for request without target host: %v", rerr)
 	}
 }
+
+// A request whose target cannot be parsed (parseHost returns "") must be
+// rejected. Before the fix CONNECT answered "200 Connection Established" and
+// then tunnelled to an empty address, and a plain request with a malformed
+// Host header was forwarded the same way.
+func TestE2E_HTTPProxy_UnparseableTarget(t *testing.T) {
+	h := startHTTPProxy(t, "tcp", testConfig("http-badtarget-secret"))
+	defer h.Close()
+
+	cases := []struct {
+		name string
+		req  string
+	}{
+		{"connect bad port", "CONNECT example.com:abc HTTP/1.1\r\nHost: example.com:abc\r\n\r\n"},
+		{"connect port out of range", "CONNECT example.com:99999 HTTP/1.1\r\nHost: example.com:99999\r\n\r\n"},
+		{"origin form bad host header", "GET /x HTTP/1.1\r\nHost: a:b:c\r\n\r\n"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			conn, err := net.DialTimeout("tcp", h.clientAddr, 5*time.Second)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer conn.Close()
+			conn.SetDeadline(time.Now().Add(5 * time.Second))
+			if _, err := conn.Write([]byte(tc.req)); err != nil {
+				t.Fatal(err)
+			}
+			data, _ := io.ReadAll(conn)
+			if bytes.HasPrefix(data, []byte("HTTP/1.1 200")) {
+				t.Fatalf("proxy accepted an unparseable target: %q", data)
+			}
+			if len(data) > 0 && !bytes.HasPrefix(data, []byte("HTTP/1.1 400")) {
+				t.Fatalf("want 400 or a plain close, got %q", data)
+			}
+		})
+	}
+}
