@@ -7,17 +7,85 @@ import (
 	"io"
 	"math/rand"
 	"net"
+	"sync"
 	"testing"
 	"time"
 )
 
-func getFreePort(t *testing.T) int {
-	l, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatalf("failed to find free port: %v", err)
+var (
+	usedTestPortsMu sync.Mutex
+	usedTestPorts   = map[string]struct{}{}
+)
+
+func allocUniqueTCPPort(t *testing.T, addr string, skipOnErr bool) int {
+	t.Helper()
+	usedTestPortsMu.Lock()
+	defer usedTestPortsMu.Unlock()
+
+	var held []net.Listener
+	defer func() {
+		for _, l := range held {
+			_ = l.Close()
+		}
+	}()
+
+	var lastPort int
+	for i := 0; i < 64; i++ {
+		l, err := net.Listen("tcp", addr)
+		if err != nil {
+			if skipOnErr {
+				t.Skipf("loopback unavailable (%s): %v", addr, err)
+			}
+			t.Fatalf("failed to find free port (%s): %v", addr, err)
+		}
+		held = append(held, l)
+		port := l.Addr().(*net.TCPAddr).Port
+		lastPort = port
+		key := fmt.Sprintf("tcp|%s|%d", addr, port)
+		if _, exists := usedTestPorts[key]; !exists {
+			usedTestPorts[key] = struct{}{}
+			return port
+		}
 	}
-	defer l.Close()
-	return l.Addr().(*net.TCPAddr).Port
+	return lastPort
+}
+
+func allocUniqueUDPPort(t *testing.T, addr string, skipOnErr bool) int {
+	t.Helper()
+	usedTestPortsMu.Lock()
+	defer usedTestPortsMu.Unlock()
+
+	var held []net.PacketConn
+	defer func() {
+		for _, pc := range held {
+			_ = pc.Close()
+		}
+	}()
+
+	var lastPort int
+	for i := 0; i < 64; i++ {
+		pc, err := net.ListenPacket("udp", addr)
+		if err != nil {
+			if skipOnErr {
+				t.Skipf("loopback unavailable (%s): %v", addr, err)
+			}
+			t.Fatalf("failed to find free udp port (%s): %v", addr, err)
+		}
+		held = append(held, pc)
+		port := pc.LocalAddr().(*net.UDPAddr).Port
+		lastPort = port
+		key := fmt.Sprintf("udp|%s|%d", addr, port)
+		if _, exists := usedTestPorts[key]; !exists {
+			usedTestPorts[key] = struct{}{}
+			return port
+		}
+	}
+	return lastPort
+}
+
+func getFreePort(t *testing.T) int {
+	t.Helper()
+	return allocUniqueTCPPort(t, "127.0.0.1:0", false)
 }
 
 func startTCPEchoServer(t *testing.T) (string, func()) {

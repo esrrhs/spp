@@ -16,12 +16,7 @@ import (
 
 func getFreeUDPPort(t *testing.T) int {
 	t.Helper()
-	pc, err := net.ListenPacket("udp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatalf("udp listen: %v", err)
-	}
-	defer pc.Close()
-	return pc.LocalAddr().(*net.UDPAddr).Port
+	return allocUniqueUDPPort(t, "127.0.0.1:0", false)
 }
 
 func authFailAttemptRudp(t *testing.T, addr string) network.Conn {

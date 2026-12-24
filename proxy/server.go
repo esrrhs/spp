@@ -126,9 +126,16 @@ func NewServer(config *Config, proto []string, listenaddrs []string) (*Server, e
 
 	var listenConns []network.Conn
 
+	closeListenConns := func() {
+		for _, lc := range listenConns {
+			lc.Close()
+		}
+	}
+
 	for i := range proto {
 		conn, err := network.NewConn(proto[i])
 		if conn == nil {
+			closeListenConns()
 			return nil, err
 		}
 
@@ -136,6 +143,7 @@ func NewServer(config *Config, proto []string, listenaddrs []string) (*Server, e
 
 		listenConn, err := conn.Listen(listenaddrs[i])
 		if err != nil {
+			closeListenConns()
 			return nil, err
 		}
 
